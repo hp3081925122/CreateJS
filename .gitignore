@@ -1,0 +1,29 @@
+# Gradle 与构建产物
+.gradle/
+build/
+out/
+mcmodsrepo/
+repo/
+
+# 运行目录与测试残留
+run/
+run-data/
+logs/
+crash-reports/
+
+# IDE 文件
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# 迁移过程文档与临时文件（禁止推送至远程仓库）
+迁移文档.md
+*迁移文档*.md
+docs/迁移/
+*.tmp
+*.log

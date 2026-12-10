@@ -1,0 +1,4 @@
+{
+  "createjs.error.conflict_kubejs_create": "Legacy KubeJS Create (kubejs_create) is installed alongside CreateJS. CreateJS is a full drop-in replacement; please remove kubejs_create to avoid recipe schema and event conflicts.",
+  "createjs.contraption.assemble_cancelled": "Contraption assembly was cancelled by a script rule."
+}

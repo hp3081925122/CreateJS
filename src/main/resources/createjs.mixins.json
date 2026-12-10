@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hp.createjs.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "createjs.refmap.json",
+  "mixins": [
+    "AbstractContraptionEntityMixin",
+    "BasinOperatingBlockEntityMixin",
+    "BlazeBurnerBlockEntityMixin",
+    "ContraptionMixin",
+    "DeployerBlockEntityMixin",
+    "FrogportBlockEntityMixin",
+    "PackagerBlockEntityMixin",
+    "SpoutBlockEntityMixin",
+    "TrainMixin"
+  ],
+  "client": [
+    "client.GoggleOverlayRendererMixin",
+    "client.KubeJSClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
