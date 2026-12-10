@@ -1,0 +1,4 @@
+{
+  "createjs.error.conflict_kubejs_create": "检测到已安装旧版 KubeJS Create（kubejs_create），CreateJS 已完整替代其全部功能与脚本语法，请卸载 kubejs_create 后重启游戏以避免配方与事件冲突。",
+  "createjs.contraption.assemble_cancelled": "该动态结构已被脚本规则禁止组装。"
+}
