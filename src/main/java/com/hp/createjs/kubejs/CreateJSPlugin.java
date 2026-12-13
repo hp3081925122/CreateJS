@@ -17,6 +17,7 @@ import com.hp.createjs.kubejs.event.PotatoAmmoEventJS;
 import com.hp.createjs.kubejs.event.SchematicEventJS;
 import com.hp.createjs.kubejs.event.SpoutHandlerEventJS;
 import com.hp.createjs.kubejs.event.StressEventJS;
+import com.hp.createjs.kubejs.recipe.CreateFluidInputComponent;
 import com.hp.createjs.kubejs.recipe.CreateRecipeSchemas;
 import com.hp.createjs.kubejs.wrapper.CreateFluidWrapper;
 import com.hp.createjs.kubejs.wrapper.CreateItemWrapper;
@@ -24,6 +25,7 @@ import com.hp.createjs.kubejs.wrapper.CreateLogisticsWrapper;
 import com.hp.createjs.kubejs.wrapper.CreateRailwaysWrapper;
 import com.hp.createjs.registry.CreateJSRegistryBridge;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.fluid.FluidIngredient;
 import dev.latvian.mods.kubejs.KubeJSPlugin;
 import dev.latvian.mods.kubejs.generator.DataJsonGenerator;
 import dev.latvian.mods.kubejs.recipe.schema.RegisterRecipeSchemasEvent;
@@ -33,15 +35,32 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.util.wrap.TypeWrappers;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * CreateJS 的 KubeJS 6 核心插件入口（1.20.1 Forge）：
  * 串联 17 种配方 Schema、类型包装、Builder、事件组、数据包生成与全套热重载管线。
  */
 public class CreateJSPlugin extends KubeJSPlugin {
+    // 双 [[mods]] 声明会让 KubeJS 按 mod 列表重复扫描同一 JAR 的 kubejs.plugins.txt，仅允许首个主实例激活注册逻辑
+    private static final AtomicBoolean PRIMARY_CLAIMED = new AtomicBoolean(false);
     private static volatile boolean afterInitCompleted = false;
+
+    private final boolean active;
+
+    public CreateJSPlugin() {
+        this.active = PRIMARY_CLAIMED.compareAndSet(false, true);
+    }
+
+    public CreateJSPlugin(boolean forceActive) {
+        this.active = forceActive;
+    }
 
     @Override
     public void init() {
+        if (!active) {
+            return;
+        }
         RegistryInfo.ITEM.addType("create:sequenced_assembly", SequencedAssemblyItemBuilder.class, SequencedAssemblyItemBuilder::new);
         RegistryInfo.ITEM.addType("create:sandpaper", SandpaperItemBuilder.class, SandpaperItemBuilder::new);
         RegistryInfo.ITEM.addType("create:package", PackageItemBuilder.class, PackageItemBuilder::new);
@@ -49,11 +68,17 @@ public class CreateJSPlugin extends KubeJSPlugin {
 
     @Override
     public void registerEvents() {
+        if (!active) {
+            return;
+        }
         CreateEvents.GROUP.register();
     }
 
     @Override
     public void registerBindings(BindingsEvent event) {
+        if (!active) {
+            return;
+        }
         event.add("CreateItem", CreateItemWrapper.class);
         event.add("CreateProcessingOutput", CreateItemWrapper.class);
         event.add("CreateFluid", CreateFluidWrapper.class);
@@ -63,21 +88,39 @@ public class CreateJSPlugin extends KubeJSPlugin {
 
     @Override
     public void registerTypeWrappers(ScriptType type, TypeWrappers typeWrappers) {
+        if (!active) {
+            return;
+        }
         typeWrappers.register(ProcessingOutput.class, CreateItemWrapper::wrapProcessingOutput);
+        typeWrappers.register(FluidIngredient.class, (cx, from) -> {
+            if (from == null) {
+                return FluidIngredient.EMPTY;
+            }
+            return CreateFluidInputComponent.INSTANCE.read(null, from);
+        });
     }
 
     @Override
     public void registerRecipeSchemas(RegisterRecipeSchemasEvent event) {
+        if (!active) {
+            return;
+        }
         CreateRecipeSchemas.register(event);
     }
 
     @Override
     public void initStartup() {
+        if (!active) {
+            return;
+        }
         CreateJSRegistryBridge.ensureStartupCollected();
     }
 
     @Override
     public void afterInit() {
+        if (!active) {
+            return;
+        }
         afterInitCompleted = true;
 
         // 安装热重载应力代理并应用启动期配置
@@ -122,11 +165,17 @@ public class CreateJSPlugin extends KubeJSPlugin {
 
     @Override
     public void onServerReload() {
+        if (!active) {
+            return;
+        }
         reloadServerDynamicRules();
     }
 
     @Override
     public void generateDataJsons(DataJsonGenerator generator) {
+        if (!active) {
+            return;
+        }
         // 同步确保服务端动态规则刷新，并生成土豆炮弹药数据包注册表 JSON
         reloadServerDynamicRules();
 

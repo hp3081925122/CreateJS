@@ -3,6 +3,7 @@ package com.hp.createjs.kubejs.recipe;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.simibubi.create.foundation.fluid.FluidIngredient;
+import dev.latvian.mods.kubejs.create.CreateInputFluid;
 import dev.latvian.mods.kubejs.fluid.FluidStackJS;
 import dev.latvian.mods.kubejs.fluid.InputFluid;
 import dev.latvian.mods.kubejs.recipe.RecipeJS;
@@ -71,6 +72,9 @@ public final class CreateFluidInputComponent implements RecipeComponent<FluidIng
 
     @Override
     public FluidIngredient read(RecipeJS recipe, Object from) {
+        if (from instanceof CreateInputFluid inputFluid) {
+            return inputFluid.ingredient();
+        }
         if (from instanceof FluidIngredient ingredient) {
             return ingredient;
         }

@@ -12,7 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
@@ -30,15 +32,20 @@ public final class CreateJS {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         CreateJS.modEventBus = bus;
 
-        // 防止与停更的旧版 KubeJS Create 共存造成同名配方 Schema 与事件冲突
-        if (ModList.get().isLoaded("kubejs_create")) {
-            String message = "[CreateJS] Conflict detected: legacy mod 'kubejs_create' (KubeJS Create) is loaded. "
-                    + "CreateJS fully replaces kubejs_create with compatible script syntax. "
-                    + "Please remove kubejs_create from your mods folder. / "
-                    + "检测到已同时安装旧版 KubeJS Create (kubejs_create)，CreateJS 已完整替代其功能并兼容原脚本语法，请移除旧版 kubejs_create 后重试。";
-            LOGGER.error(message);
-            throw new IllegalStateException(message);
-        }
+        // 校验 kubejs_create 兼容声明归属当前 CreateJS 模组文件，避免在构造期抛异常导致真实冲突信息被其他模组 NPE 掩盖
+        Object selfFile = ModLoadingContext.get().getActiveContainer().getModInfo().getOwningFile();
+        ModList.get().getModContainerById("kubejs_create").ifPresent(compatContainer -> {
+            if (compatContainer.getModInfo().getOwningFile() != selfFile) {
+                String message = "[CreateJS] Conflict detected: external legacy mod 'kubejs_create' is loaded alongside CreateJS. "
+                        + "CreateJS already provides built-in 'kubejs_create' compatibility. Please remove the legacy kubejs_create JAR.";
+                LOGGER.error(message);
+                bus.addListener((FMLCommonSetupEvent event) -> {
+                    throw new IllegalStateException(message);
+                });
+            } else {
+                LOGGER.info("[CreateJS] Built-in kubejs_create compatibility bridge active (2001.3.0-build.8)");
+            }
+        });
 
         // 挂接 Create 静态内置注册表窗口（鼓风机加工、机械臂点、显示链接、过滤属性等）
         bus.addListener(CreateJSRegistryBridge::onRegister);
