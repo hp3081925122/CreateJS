@@ -47,20 +47,39 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * CreateJS 的 KubeJS 7 核心插件入口：串联配方组件、类型包装、Builder、事件组与热重载管线。
  */
 public class CreateJSPlugin implements KubeJSPlugin {
+    // 双 [[mods]] 声明会让 KubeJS 按 mod 列表重复扫描同一 JAR 的 kubejs.plugins.txt，仅允许首个主实例激活注册逻辑
+    private static final AtomicBoolean PRIMARY_CLAIMED = new AtomicBoolean(false);
     private static volatile boolean afterInitCompleted = false;
+
+    private final boolean active;
+
+    public CreateJSPlugin() {
+        this.active = PRIMARY_CLAIMED.compareAndSet(false, true);
+    }
+
+    public CreateJSPlugin(boolean forceActive) {
+        this.active = forceActive;
+    }
 
     @Override
     public void registerEvents(EventGroupRegistry registry) {
+        if (!active) {
+            return;
+        }
         registry.register(CreateEvents.GROUP);
     }
 
     @Override
     public void registerBuilderTypes(BuilderTypeRegistry registry) {
+        if (!active) {
+            return;
+        }
         registry.of(Registries.ITEM, callback -> {
             callback.add(Create.asResource("sequenced_assembly"), SequencedAssemblyItemBuilder.class, SequencedAssemblyItemBuilder::new);
             callback.add(Create.asResource("sandpaper"), SandpaperItemBuilder.class, SandpaperItemBuilder::new);
@@ -70,6 +89,9 @@ public class CreateJSPlugin implements KubeJSPlugin {
 
     @Override
     public void registerBindings(BindingRegistry bindings) {
+        if (!active) {
+            return;
+        }
         bindings.add("CreateItem", CreateItemWrapper.class);
         bindings.add("CreateProcessingOutput", CreateItemWrapper.class);
         bindings.add("CreateFluid", CreateFluidWrapper.class);
@@ -79,11 +101,17 @@ public class CreateJSPlugin implements KubeJSPlugin {
 
     @Override
     public void registerTypeWrappers(TypeWrapperRegistry registry) {
+        if (!active) {
+            return;
+        }
         registry.register(ProcessingOutput.class, CreateItemWrapper::wrapProcessingOutput);
     }
 
     @Override
     public void registerRecipeComponents(RecipeComponentTypeRegistry registry) {
+        if (!active) {
+            return;
+        }
         registry.register(ProcessingOutputRecipeComponent.TYPE);
         registry.register(CreateRecipeComponents.SIZED_FLUID_INGREDIENT);
         registry.register(CreateRecipeComponents.HEAT_CONDITION);
@@ -91,6 +119,9 @@ public class CreateJSPlugin implements KubeJSPlugin {
 
     @Override
     public void registerDataComponentTypeDescriptions(DataComponentTypeInfoRegistry registry) {
+        if (!active) {
+            return;
+        }
         // 自动注册 Create 6.0 全部公开数据组件类型，便于 KubeJS 与 ProbeJS 识别组件结构
         try {
             for (Field field : AllDataComponents.class.getDeclaredFields()) {
@@ -112,6 +143,9 @@ public class CreateJSPlugin implements KubeJSPlugin {
 
     @Override
     public void afterScriptsLoaded(ScriptManager manager) {
+        if (!active) {
+            return;
+        }
         if (manager.scriptType == ScriptType.STARTUP) {
             CreateJSRegistryBridge.ensureStartupCollected();
         } else if (manager.scriptType == ScriptType.SERVER) {
@@ -135,6 +169,9 @@ public class CreateJSPlugin implements KubeJSPlugin {
 
     @Override
     public void afterInit() {
+        if (!active) {
+            return;
+        }
         afterInitCompleted = true;
         // 安装热重载应力代理并应用启动期配置
         StressEventJS.installProviders();

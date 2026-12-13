@@ -1,5 +1,7 @@
 package com.hp.createjs.kubejs.recipe;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.hp.createjs.kubejs.wrapper.CreateItemWrapper;
@@ -12,6 +14,7 @@ import dev.latvian.mods.kubejs.recipe.filter.RecipeMatchContext;
 import dev.latvian.mods.kubejs.recipe.match.ItemMatch;
 import dev.latvian.mods.kubejs.recipe.match.ReplacementMatchInfo;
 import dev.latvian.mods.rhino.type.TypeInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -19,13 +22,25 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ProcessingOutputRecipeComponent extends SimpleRecipeComponent<ProcessingOutput> {
     public static final TypeInfo TYPE_INFO = TypeInfo.of(ProcessingOutput.class);
+    // 兼容 Create: Garnished 等附属使用的 {"item":{"id":"..."},"count":1,"chance":0.1} 嵌套输出格式
+    private static final Codec<ProcessingOutput> NESTED_ITEM_ID_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            BuiltInRegistries.ITEM.byNameCodec().fieldOf("id").codec().fieldOf("item").forGetter(out -> out.getStack().getItem()),
+            Codec.INT.optionalFieldOf("count", 1).forGetter(out -> out.getStack().getCount()),
+            Codec.FLOAT.optionalFieldOf("chance", 1F).forGetter(ProcessingOutput::getChance)
+    ).apply(instance, ProcessingOutput::new));
+
+    // 同时兼容 Create 6 新版扁平格式 (id)、旧版格式 (CODEC_OLD) 与附属嵌套格式 (item.id)，写出仍保持新版格式
+    public static final Codec<ProcessingOutput> COMPAT_CODEC = Codec.withAlternative(
+            ProcessingOutput.CODEC_NEW,
+            Codec.withAlternative(ProcessingOutput.CODEC_OLD, NESTED_ITEM_ID_CODEC)
+    );
     public static final RecipeComponentType<ProcessingOutput> TYPE = RecipeComponentType.unit(
             Create.asResource("processing_output"),
             ProcessingOutputRecipeComponent::new
     );
 
     public ProcessingOutputRecipeComponent(RecipeComponentType<?> type) {
-        super(type, ProcessingOutput.CODEC_NEW, TYPE_INFO);
+        super(type, COMPAT_CODEC, TYPE_INFO);
     }
 
     @Override

@@ -12,6 +12,13 @@ displayName="${mod_name}"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
+[[mods]]
+modId="kubejs_create"
+version="2101.3.1-build.18"
+displayName="KubeJS Create (CreateJS Compat)"
+authors="${mod_authors}"
+description='''CreateJS 内置的 KubeJS Create 兼容层声明，供依赖 kubejs_create 的附属模组直接运行。'''
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
@@ -34,6 +41,34 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
+modId="create"
+type="required"
+versionRange="${create_version_range}"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.kubejs_create]]
+modId="neoforge"
+type="required"
+versionRange="${neo_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.kubejs_create]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.kubejs_create]]
+modId="kubejs"
+type="required"
+versionRange="${kubejs_version_range}"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.kubejs_create]]
 modId="create"
 type="required"
 versionRange="${create_version_range}"

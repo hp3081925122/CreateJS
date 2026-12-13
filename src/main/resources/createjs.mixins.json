@@ -11,7 +11,8 @@
     "DeployerBlockEntityMixin",
     "SpoutBlockEntityMixin",
     "ContraptionMixin",
-    "AbstractContraptionEntityMixin"
+    "AbstractContraptionEntityMixin",
+    "ProcessingOutputMixin"
   ],
   "client": [
     "client.GoggleOverlayRendererMixin"

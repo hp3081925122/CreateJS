@@ -3,6 +3,7 @@ package com.hp.createjs.kubejs.recipe;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.Create;
 import com.simibubi.create.foundation.codec.CreateCodecs;
 import dev.latvian.mods.kubejs.fluid.FluidWrapper;
@@ -33,17 +34,28 @@ import java.util.regex.Pattern;
  * 严格区分物品标签与流体输入，防止 EitherRecipeComponent 将 "#c:plates/iron" 等物品标签误判为流体标签。
  */
 public final class CreateSizedFluidIngredientComponent implements RecipeComponent<SizedFluidIngredient> {
+    private static final Pattern AMOUNT_PREFIX_PATTERN = Pattern.compile("^(\\d+)\\s*x\\s+(.+)$");
+
+    // 兼容 Create: Diesel Generators 等附属使用的 {"type":"fluid_tag","fluid_tag":"c:ethanol","amount":100} 旧流体标签 JSON 格式
+    private static final Codec<SizedFluidIngredient> LEGACY_FLUID_TAG_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("fluid_tag").forGetter(s -> ResourceLocation.withDefaultNamespace("empty")),
+            Codec.INT.optionalFieldOf("amount", 1000).forGetter(SizedFluidIngredient::amount)
+    ).apply(instance, (tagId, amount) -> SizedFluidIngredient.of(TagKey.create(Registries.FLUID, tagId), Math.max(1, amount))));
+
+    private static final Codec<SizedFluidIngredient> COMPAT_CODEC = Codec.withAlternative(
+            CreateCodecs.FLAT_SIZED_FLUID_INGREDIENT_WITH_TYPE,
+            Codec.withAlternative(CreateCodecs.SIZED_FLUID_INGREDIENT, LEGACY_FLUID_TAG_CODEC)
+    );
+
     public static final RecipeComponentType<SizedFluidIngredient> TYPE = RecipeComponentType.unit(
             Create.asResource("sized_fluid_ingredient"),
             CreateSizedFluidIngredientComponent::new
     );
 
-    private static final Pattern AMOUNT_PREFIX_PATTERN = Pattern.compile("^(\\d+)\\s*x\\s+(.+)$");
-
     private final SizedFluidIngredientComponent delegate;
 
     public CreateSizedFluidIngredientComponent(RecipeComponentType<?> type) {
-        this.delegate = new SizedFluidIngredientComponent(type, CreateCodecs.FLAT_SIZED_FLUID_INGREDIENT_WITH_TYPE, false);
+        this.delegate = new SizedFluidIngredientComponent(type, COMPAT_CODEC, false);
     }
 
     @Override

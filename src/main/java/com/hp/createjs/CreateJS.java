@@ -29,15 +29,19 @@ public final class CreateJS {
     public CreateJS(IEventBus modEventBus, ModContainer modContainer) {
         CreateJS.modEventBus = modEventBus;
 
-        // 防止与停更的旧版 KubeJS Create 共存造成同名配方 Schema 与事件冲突
-        if (ModList.get().isLoaded("kubejs_create")) {
-            String message = "[CreateJS] Conflict detected: legacy mod 'kubejs_create' (KubeJS Create) is loaded. "
-                    + "CreateJS fully replaces kubejs_create with compatible script syntax. "
-                    + "Please remove kubejs_create from your mods folder. / "
-                    + "检测到已同时安装旧版 KubeJS Create (kubejs_create)，CreateJS 已完整替代其功能并兼容原脚本语法，请移除旧版 kubejs_create 后重试。";
-            LOGGER.error(message);
-            throw new IllegalStateException(message);
-        }
+        // 校验 kubejs_create 兼容声明归属当前 CreateJS 模组文件，避免与外部旧包冲突时在构造期抛异常导致报错被其他模组 NPE 掩盖
+        ModList.get().getModContainerById("kubejs_create").ifPresent(compatContainer -> {
+            if (compatContainer.getModInfo().getOwningFile() != modContainer.getModInfo().getOwningFile()) {
+                String message = "[CreateJS] Conflict detected: external legacy mod 'kubejs_create' is loaded alongside CreateJS. "
+                        + "CreateJS already provides built-in 'kubejs_create' compatibility. Please remove the legacy kubejs_create JAR.";
+                LOGGER.error(message);
+                modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> {
+                    throw new IllegalStateException(message);
+                });
+            } else {
+                LOGGER.info("[CreateJS] Built-in kubejs_create compatibility bridge active (2101.3.1-build.18)");
+            }
+        });
 
         // 挂接 Create 静态内置注册表窗口（鼓风机加工、机械臂点、显示链接、过滤属性等）
         modEventBus.addListener(CreateJSRegistryBridge::onRegister);
